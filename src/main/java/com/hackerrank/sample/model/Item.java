@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Represents a simplified domain model used for the challenge.
+ * Represents a simplified domain Item used for the challenge.
  * This entity will be incrementally evolved to represent product detail data.
  */
 @Entity
@@ -19,7 +19,7 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class Model implements Serializable {
+public class Item implements Serializable {
 
     @Id
     @NotNull
