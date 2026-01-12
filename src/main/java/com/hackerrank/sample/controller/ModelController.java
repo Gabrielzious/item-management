@@ -2,59 +2,90 @@ package com.hackerrank.sample.controller;
 
 import com.hackerrank.sample.model.Model;
 import com.hackerrank.sample.service.ModelService;
-import java.util.List;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.*;
 
+/**
+ * Sample controller representing a simplified domain used for the challenge.
+ * <p>
+ * This controller exposes basic endpoints that are backed by a service layer
+ * and can be evolved incrementally.
+ */
 @RestController
+@RequestMapping
 public class ModelController {
-    @Autowired
-    private ModelService modelService;
 
+    private final ModelService modelService;
+
+    public ModelController(ModelService modelService) {
+        this.modelService = modelService;
+    }
+
+    /**
+     * Root endpoint used as a simple health check.
+     *
+     * @return default application message
+     */
     @GetMapping("/")
-    @ResponseBody
     public String home() {
         return "Default Java 21 Project Home Page";
     }
 
-    @RequestMapping(value = "/model", method = RequestMethod.POST, consumes = "application/json")
+    /**
+     * Creates a new model.
+     *
+     * @param model request payload representing the model
+     */
+    @PostMapping(value = "/model", consumes = "application/json")
     @ResponseStatus(HttpStatus.CREATED)
     public void createNewModel(@RequestBody @Valid Model model) {
-        /* write your code here */
+        modelService.createModel(model);
     }
 
-    @RequestMapping(value = "/erase", method = RequestMethod.DELETE)
+    /**
+     * Deletes all stored models.
+     */
+    @DeleteMapping("/erase")
     @ResponseStatus(HttpStatus.OK)
     public void deleteAllModels() {
-        /* write your code here */
+        modelService.deleteAllModels();
     }
 
-    @RequestMapping(value = "/model/{id}", method = RequestMethod.DELETE)
+    /**
+     * Deletes a model by its identifier.
+     *
+     * @param id unique identifier of the model
+     */
+    @DeleteMapping("/model/{id}")
     @ResponseStatus(HttpStatus.OK)
-    public void deleteModelById(@RequestParam Long id) {
-        /* write your code here */
+    public void deleteModelById(@PathVariable Long id) {
+        modelService.deleteModelById(id);
     }
 
-    @RequestMapping(value = "/model", method = RequestMethod.GET)
+    /**
+     * Retrieves all models.
+     *
+     * @return list of models
+     */
+    @GetMapping("/model")
     @ResponseStatus(HttpStatus.OK)
     public List<Model> getAllModels() {
-        /* write your code here */
-        return List.of();
+        return modelService.getAllModels();
     }
 
-    @RequestMapping(value = "/model/{id}", method = RequestMethod.GET)
+    /**
+     * Retrieves a model by its identifier.
+     *
+     * @param id unique identifier of the model
+     * @return the requested model
+     */
+    @GetMapping("/model/{id}")
     @ResponseStatus(HttpStatus.OK)
-    public Model getModelById(Long id) {
-        /* write your code here */
-        return null;
+    public Model getModelById(@PathVariable Long id) {
+        return modelService.getModelById(id);
     }
 }

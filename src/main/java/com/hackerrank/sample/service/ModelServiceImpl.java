@@ -4,15 +4,23 @@ import com.hackerrank.sample.exception.BadResourceRequestException;
 import com.hackerrank.sample.exception.NoSuchResourceFoundException;
 import com.hackerrank.sample.model.Model;
 import com.hackerrank.sample.repository.ModelRepository;
+
 import java.util.List;
-import java.util.Optional;
-import org.springframework.beans.factory.annotation.Autowired;
+
 import org.springframework.stereotype.Service;
 
+/**
+ * Service layer responsible for handling business rules
+ * related to {@link Model} operations.
+ */
 @Service("modelService")
 public class ModelServiceImpl implements ModelService {
-    @Autowired
-    private ModelRepository modelRepository;
+
+    private final ModelRepository modelRepository;
+
+    public ModelServiceImpl(ModelRepository modelRepository) {
+        this.modelRepository = modelRepository;
+    }
 
     @Override
     public void deleteAllModels() {
@@ -21,29 +29,25 @@ public class ModelServiceImpl implements ModelService {
 
     @Override
     public void deleteModelById(Long id) {
+        if (!modelRepository.existsById(id)) {
+            throw new NoSuchResourceFoundException("No model with given id found");
+        }
         modelRepository.deleteById(id);
     }
 
     @Override
     public void createModel(Model model) {
-        Optional<Model> existingModel = modelRepository.findById(model.getId());
-
-        if (existingModel.isPresent()) {
-            throw new BadResourceRequestException("Model with same id exists.");
+        if (modelRepository.existsById(model.getId())) {
+            throw new BadResourceRequestException("Model with same id exists");
         }
-
         modelRepository.save(model);
     }
 
     @Override
     public Model getModelById(Long id) {
-        Optional<Model> model = modelRepository.findById(id);
-
-        if (model.isEmpty()) {
-            throw new NoSuchResourceFoundException("No model with given id found.");
-        }
-
-        return model.get();
+        return modelRepository.findById(id)
+                .orElseThrow(() ->
+                        new NoSuchResourceFoundException("No model with given id found"));
     }
 
     @Override
