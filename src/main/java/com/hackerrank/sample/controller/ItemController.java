@@ -1,6 +1,7 @@
 package com.hackerrank.sample.controller;
 
-import com.hackerrank.sample.model.Item;
+import com.hackerrank.sample.dto.ItemRequestDTO;
+import com.hackerrank.sample.dto.ItemResponseDTO;
 import com.hackerrank.sample.service.ItemService;
 import jakarta.validation.Valid;
 
@@ -27,8 +28,6 @@ public class ItemController {
 
     /**
      * Root endpoint used as a simple health check.
-     *
-     * @return default application message
      */
     @GetMapping("/")
     public String home() {
@@ -37,13 +36,11 @@ public class ItemController {
 
     /**
      * Creates a new item.
-     *
-     * @param item request payload representing the item
      */
     @PostMapping(value = "/item", consumes = "application/json")
     @ResponseStatus(HttpStatus.CREATED)
-    public void createNewItem(@RequestBody @Valid Item item) {
-        itemService.createItem(item);
+    public void createNewItem(@RequestBody @Valid ItemRequestDTO request) {
+        itemService.createItem(request);
     }
 
     /**
@@ -56,9 +53,7 @@ public class ItemController {
     }
 
     /**
-     * Deletes a item by its identifier.
-     *
-     * @param id unique identifier of the item
+     * Deletes an item by its identifier.
      */
     @DeleteMapping("/item/{id}")
     @ResponseStatus(HttpStatus.OK)
@@ -68,24 +63,19 @@ public class ItemController {
 
     /**
      * Retrieves all items.
-     *
-     * @return list of items
      */
     @GetMapping("/item")
     @ResponseStatus(HttpStatus.OK)
-    public List<Item> getAllItems() {
+    public List<ItemResponseDTO> getAllItems() {
         return itemService.getAllItems();
     }
 
     /**
-     * Retrieves a item by its identifier.
-     *
-     * @param id unique identifier of the item
-     * @return the requested item
+     * Retrieves an item by its identifier.
      */
     @GetMapping("/item/{id}")
     @ResponseStatus(HttpStatus.OK)
-    public Item getItemById(@PathVariable Long id) {
+    public ItemResponseDTO getItemById(@PathVariable Long id) {
         return itemService.getItemById(id);
     }
 }
