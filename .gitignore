@@ -15,6 +15,9 @@ buildNumber.properties
 
 # Node
 
+#h2
+/data/
+
 # Logs
 logs
 *.log

@@ -1,0 +1,46 @@
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/stagingdb
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ${DB_PASSWORD:staging-secure-password}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+  h2:
+    console:
+      enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+logging:
+  level:
+    root: INFO
+    com.hackerrank.sample: INFO
+    org.springframework.web: INFO
+    org.springframework.data: WARN
+    org.hibernate: WARN
+    org.hibernate.SQL: false
+  file:
+    name: logs/application-staging.log
+
+---
+# Staging profile configuration
+# This profile is optimized for pre-production testing with:
+# - H2 database with file persistence (separate from dev/prod)
+# - SQL logging disabled for performance
+# - H2 console disabled for security
+# - Balanced logging levels for monitoring
+# - Environment variable support for sensitive data

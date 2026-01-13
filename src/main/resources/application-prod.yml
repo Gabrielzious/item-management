@@ -1,0 +1,56 @@
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/proddb
+    driver-class-name: org.h2.Driver
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          batch_size: 20
+        order_inserts: true
+        order_updates: true
+  h2:
+    console:
+      enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus
+      base-path: /actuator
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    root: WARN
+    com.hackerrank.sample: INFO
+    org.springframework.web: WARN
+    org.springframework.data: WARN
+    org.hibernate: ERROR
+    org.hibernate.SQL: false
+  file:
+    name: logs/application-prod.log
+
+---
+# Production profile configuration
+# This profile is optimized for production environments with:
+# - H2 database with file persistence (separate instance)
+# - SQL logging disabled for security and performance
+# - H2 console disabled for security
+# - Minimal logging for performance
+# - Environment variable support for all sensitive data
+# - JPA optimizations (batching, ordered inserts/updates)
+# - Restricted actuator endpoints exposure

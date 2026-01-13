@@ -67,4 +67,9 @@ public class GlobalExceptionHandler {
                         "Unexpected internal error"
                 ));
     }
+
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public ResponseEntity<Void> handleNoResourceFound() {
+        return ResponseEntity.notFound().build();
+    }
 }
