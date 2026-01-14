@@ -24,6 +24,9 @@ public abstract class BaseItemServiceTest {
     @Mock
     protected ItemValidator itemValidator;
 
+    @Mock
+    protected ItemProcessingService itemProcessingService;
+
     @InjectMocks
     protected ItemServiceImpl itemService;
 

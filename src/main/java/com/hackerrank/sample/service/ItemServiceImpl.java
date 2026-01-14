@@ -10,6 +10,7 @@ import com.hackerrank.sample.service.validator.ItemValidator;
 import io.micrometer.core.annotation.Timed;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -22,13 +23,16 @@ public class ItemServiceImpl implements ItemService {
     private final ItemRepository itemRepository;
     private final ItemMapper itemMapper;
     private final ItemValidator itemValidator;
+    private final ItemProcessingService itemProcessingService;
 
     public ItemServiceImpl(ItemRepository itemRepository,
                            ItemMapper itemMapper,
-                           ItemValidator itemValidator) {
+                           ItemValidator itemValidator,
+                           ItemProcessingService itemProcessingService) {
         this.itemRepository = itemRepository;
         this.itemMapper = itemMapper;
         this.itemValidator = itemValidator;
+        this.itemProcessingService = itemProcessingService;
     }
 
     @Override
@@ -38,6 +42,8 @@ public class ItemServiceImpl implements ItemService {
         long countBefore = itemRepository.count();
         itemRepository.deleteAllInBatch();
         log.info("Deleted all items - count before deletion: {}", countBefore);
+        
+        itemProcessingService.processBatchDeletion(countBefore, MDC.get("requestId"));
     }
 
     @Override
@@ -46,6 +52,8 @@ public class ItemServiceImpl implements ItemService {
         itemValidator.validateExists(id);
         itemRepository.deleteById(id);
         log.info("Item deleted successfully - id: {}", id);
+        
+        itemProcessingService.processItemDeleted(id, MDC.get("requestId"));
     }
 
     @Override
@@ -56,6 +64,8 @@ public class ItemServiceImpl implements ItemService {
         Item item = itemMapper.toEntity(dto);
         itemRepository.save(item);
         log.info("Item created and persisted - id: {}, name: {}", dto.getId(), item.getName());
+        
+        itemProcessingService.processItemCreated(item, MDC.get("requestId"));
     }
 
     @Override

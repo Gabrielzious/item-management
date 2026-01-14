@@ -20,6 +20,7 @@ class ItemServiceSuccessTest extends BaseItemServiceTest {
         doNothing().when(itemValidator).validateForCreation(defaultRequest);
         when(itemMapper.toEntity(defaultRequest)).thenReturn(defaultEntity);
         when(itemRepository.save(defaultEntity)).thenReturn(defaultEntity);
+        doNothing().when(itemProcessingService).processItemCreated(any(), any());
 
         // Act
         itemService.createItem(defaultRequest);
@@ -27,6 +28,7 @@ class ItemServiceSuccessTest extends BaseItemServiceTest {
         // Assert
         verify(itemValidator).validateForCreation(defaultRequest);
         verify(itemRepository).save(defaultEntity);
+        verify(itemProcessingService).processItemCreated(any(), any());
     }
 
     @Test
@@ -35,6 +37,7 @@ class ItemServiceSuccessTest extends BaseItemServiceTest {
         // Arrange
         Long id = defaultRequest.getId();
         doNothing().when(itemValidator).validateExists(id);
+        doNothing().when(itemProcessingService).processItemDeleted(any(), any());
 
         // Act
         itemService.deleteItemById(id);
@@ -42,16 +45,22 @@ class ItemServiceSuccessTest extends BaseItemServiceTest {
         // Assert
         verify(itemValidator).validateExists(id);
         verify(itemRepository).deleteById(id);
+        verify(itemProcessingService).processItemDeleted(any(), any());
     }
 
     @Test
     @DisplayName("Should delete all items successfully")
     void shouldDeleteAllItemsSuccessfully() {
+        // Arrange
+        when(itemRepository.count()).thenReturn(10L);
+        doNothing().when(itemProcessingService).processBatchDeletion(anyLong(), any());
+
         // Act
         itemService.deleteAllItems();
 
         // Assert
         verify(itemRepository).deleteAllInBatch();
+        verify(itemProcessingService).processBatchDeletion(anyLong(), any());
     }
 
     @Test
