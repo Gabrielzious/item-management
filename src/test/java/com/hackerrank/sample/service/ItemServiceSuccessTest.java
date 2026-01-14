@@ -17,7 +17,7 @@ class ItemServiceSuccessTest extends BaseItemServiceTest {
     @DisplayName("Should create item successfully")
     void shouldCreateItemSuccessfully() {
         // Arrange
-        when(itemRepository.existsById(defaultRequest.getId())).thenReturn(false);
+        doNothing().when(itemValidator).validateForCreation(defaultRequest);
         when(itemMapper.toEntity(defaultRequest)).thenReturn(defaultEntity);
         when(itemRepository.save(defaultEntity)).thenReturn(defaultEntity);
 
@@ -25,6 +25,7 @@ class ItemServiceSuccessTest extends BaseItemServiceTest {
         itemService.createItem(defaultRequest);
 
         // Assert
+        verify(itemValidator).validateForCreation(defaultRequest);
         verify(itemRepository).save(defaultEntity);
     }
 
@@ -33,12 +34,13 @@ class ItemServiceSuccessTest extends BaseItemServiceTest {
     void shouldDeleteItemSuccessfully() {
         // Arrange
         Long id = defaultRequest.getId();
-        when(itemRepository.existsById(id)).thenReturn(true);
+        doNothing().when(itemValidator).validateExists(id);
 
         // Act
         itemService.deleteItemById(id);
 
         // Assert
+        verify(itemValidator).validateExists(id);
         verify(itemRepository).deleteById(id);
     }
 
@@ -57,7 +59,7 @@ class ItemServiceSuccessTest extends BaseItemServiceTest {
     void shouldReturnItemWhenItemExists() {
         // Arrange
         Long id = defaultRequest.getId();
-        when(itemRepository.findById(id)).thenReturn(java.util.Optional.of(defaultEntity));
+        when(itemValidator.validateAndGet(id)).thenReturn(defaultEntity);
         when(itemMapper.toResponse(defaultEntity))
                 .thenReturn(ItemTestBuilder.unusedItem().buildResponseDTO());
 
@@ -66,7 +68,7 @@ class ItemServiceSuccessTest extends BaseItemServiceTest {
 
         // Assert
         assertNotNull(response);
-        verify(itemRepository).findById(id);
+        verify(itemValidator).validateAndGet(id);
         verify(itemMapper).toResponse(defaultEntity);
     }
 }

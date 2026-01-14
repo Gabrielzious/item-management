@@ -3,8 +3,10 @@ package com.hackerrank.sample.controller;
 import com.hackerrank.sample.builder.ItemTestBuilder;
 import com.hackerrank.sample.dto.ItemRequestDTO;
 import com.hackerrank.sample.dto.ItemResponseDTO;
+import com.hackerrank.sample.dto.PageResponseDTO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 
 import java.util.List;
@@ -42,15 +44,30 @@ class ItemControllerSuccessTest extends BaseItemControllerTest {
     }
 
     @Test
-    @DisplayName("Should return all items with status 200 OK")
+    @DisplayName("Should return paginated items with status 200 OK")
     void shouldReturnAllItems() throws Exception {
         ItemResponseDTO response = ItemTestBuilder.unusedItem().buildResponseDTO();
-        when(itemService.getAllItems()).thenReturn(List.of(response));
+        PageResponseDTO<ItemResponseDTO> pageResponse = new PageResponseDTO<>(
+                List.of(response),
+                0,
+                20,
+                1L,
+                1,
+                true,
+                true
+        );
+        when(itemService.getAllItems(any(Pageable.class))).thenReturn(pageResponse);
 
         mockMvc.perform(get("/item"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(response.getId()))
-                .andExpect(jsonPath("$[0].name").value(response.getName()));
+                .andExpect(jsonPath("$.content[0].id").value(response.getId()))
+                .andExpect(jsonPath("$.content[0].name").value(response.getName()))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(20))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1))
+                .andExpect(jsonPath("$.first").value(true))
+                .andExpect(jsonPath("$.last").value(true));
     }
 
     @Test

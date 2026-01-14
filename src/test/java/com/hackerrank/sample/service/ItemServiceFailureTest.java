@@ -17,12 +17,14 @@ class ItemServiceFailureTest extends BaseItemServiceTest {
     @DisplayName("Should throw BadResourceRequestException when item id already exists")
     void shouldThrowExceptionWhenIdAlreadyExists() {
         // Arrange
-        when(itemRepository.existsById(defaultRequest.getId())).thenReturn(true);
+        doThrow(BadResourceRequestException.class)
+                .when(itemValidator).validateForCreation(defaultRequest);
 
         // Act & Assert
         assertThrows(BadResourceRequestException.class,
                 () -> itemService.createItem(defaultRequest));
 
+        verify(itemValidator).validateForCreation(defaultRequest);
         verify(itemRepository, never()).save(any());
     }
 
@@ -31,12 +33,14 @@ class ItemServiceFailureTest extends BaseItemServiceTest {
     void shouldThrowExceptionWhenDeletingNonExistentItem() {
         // Arrange
         Long id = 999L;
-        when(itemRepository.existsById(id)).thenReturn(false);
+        doThrow(NoSuchResourceFoundException.class)
+                .when(itemValidator).validateExists(id);
 
         // Act & Assert
         assertThrows(NoSuchResourceFoundException.class,
                 () -> itemService.deleteItemById(id));
 
+        verify(itemValidator).validateExists(id);
         verify(itemRepository, never()).deleteById(any());
     }
 
@@ -45,10 +49,13 @@ class ItemServiceFailureTest extends BaseItemServiceTest {
     void shouldThrowExceptionWhenFindingNonExistentItem() {
         // Arrange
         Long id = 1L;
-        when(itemRepository.findById(id)).thenReturn(java.util.Optional.empty());
+        doThrow(NoSuchResourceFoundException.class)
+                .when(itemValidator).validateAndGet(id);
 
         // Act & Assert
         assertThrows(NoSuchResourceFoundException.class,
                 () -> itemService.getItemById(id));
+
+        verify(itemValidator).validateAndGet(id);
     }
 }

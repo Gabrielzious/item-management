@@ -12,11 +12,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/**
- * Domain entity representing an item in the catalog.
- * This entity models the persistence layer and should not
- * be exposed directly through the API.
- */
 @Entity
 @Getter
 @Setter

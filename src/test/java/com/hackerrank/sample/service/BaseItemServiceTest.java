@@ -5,6 +5,7 @@ import com.hackerrank.sample.dto.ItemRequestDTO;
 import com.hackerrank.sample.mapper.ItemMapper;
 import com.hackerrank.sample.model.Item;
 import com.hackerrank.sample.repository.ItemRepository;
+import com.hackerrank.sample.service.validator.ItemValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -19,6 +20,9 @@ public abstract class BaseItemServiceTest {
 
     @Mock
     protected ItemMapper itemMapper;
+
+    @Mock
+    protected ItemValidator itemValidator;
 
     @InjectMocks
     protected ItemServiceImpl itemService;
