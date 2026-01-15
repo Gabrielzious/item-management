@@ -1,6 +1,8 @@
 spring:
   application:
     name: item-management-api
+  profiles:
+    default: dev
 
 management:
   metrics:
@@ -19,6 +21,10 @@ logging:
   file:
     max-size: 10MB
     max-history: 30
+
+jwt:
+  secret: my-super-secret-key-which-is-long-enough
+  expiration: 3600000
 
 ---
 # Base configuration for item-management-api

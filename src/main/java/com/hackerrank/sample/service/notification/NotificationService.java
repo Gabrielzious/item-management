@@ -6,7 +6,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 
-
 /**
  * Structural service for outgoing notifications (Email, SMS, Push).
  * Simulated delay represents network latency. Designed to be triggered 
