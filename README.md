@@ -9,6 +9,8 @@ RESTful API for item management built with Spring Boot and Java 21, inspired by 
 - **Java 21** - Virtual Threads and modern platform features
 - **Spring Boot 3.2.5** - Main framework
 - **Spring Data JPA** - Persistence and data abstraction
+- **Spring HATEOAS** - RESTful hypermedia support
+- **Spring Security** - Authentication and authorization with JWT
 - **H2 Database** - In-memory database with file persistence
 - **MapStruct** - Efficient mapping between entities and DTOs
 - **Lombok** - Boilerplate reduction
@@ -63,10 +65,20 @@ The system utilizes Virtual Threads (Project Loom) from Java 21 for asynchronous
 ```
 HTTP Request → ItemService (synchronous) → ItemProcessingService (@Async) → Virtual Threads
                                                       ↓
-                                    ExternalIntegrationService
-                                    NotificationService
+                                    ExternalIntegrationService (TESTING - simulates I/O)
+                                    NotificationService (TESTING - simulates I/O)
                                     Cache Invalidation
 ```
+
+**IMPORTANT: External Integration and Notification Services are in TESTING SCOPE**
+
+The `ExternalIntegrationService` and `NotificationService` are **structural components implemented for evaluation purposes only**. They demonstrate the asynchronous processing architecture but do not perform real integrations or notifications:
+
+- **ExternalIntegrationService**: Currently simulates I/O overhead with `Thread.sleep(100ms)` to demonstrate Virtual Thread efficiency. In production, this would implement actual REST or gRPC clients for external systems.
+
+- **NotificationService**: Currently simulates network latency with `Thread.sleep(50ms)` to demonstrate asynchronous notification processing. In production, this would integrate with real notification providers (Email services, SMS gateways, Push notification services, etc.).
+
+These services are designed to show the architectural pattern and should be replaced with actual implementations before production deployment.
 
 ## Architecture
 
@@ -83,6 +95,10 @@ The system is designed to scale horizontally through asynchronous and non-blocki
    - Integration with external system (simulates 100ms latency)
    - Cache invalidation
    - Notification sending (simulates 50ms latency)
+
+**NOTE: External Integration and Notification Services are in TESTING SCOPE**
+
+The `ExternalIntegrationService` and `NotificationService` are **structural components for evaluation purposes only**. They currently simulate I/O operations with `Thread.sleep()` to demonstrate Virtual Thread efficiency. In production, these would be replaced with actual REST/gRPC clients for external systems and real notification providers (Email, SMS, Push).
 
 **Benefits:**
 - Client response time: < 50ms (persistence only)
@@ -119,6 +135,124 @@ The notification system is designed to not impact the performance of main operat
 - **Traceability**: MDC (Mapped Diagnostic Context) preserves request context
 - **Error handling**: Asynchronous exceptions captured and logged without interrupting the flow
 
+**NOTE: Notification Service is in TESTING SCOPE**
+
+The `NotificationService` is a **structural component for evaluation purposes**. It currently simulates network latency with `Thread.sleep(50ms)` to demonstrate asynchronous processing capabilities. In production, this would be replaced with actual notification providers (Email services, SMS gateways, Push notification services, etc.).
+
+### HATEOAS (Hypermedia as the Engine of Application State)
+
+The API implements HATEOAS to make it truly RESTful, providing discoverable navigation links in all responses.
+
+**Benefits:**
+1. **Discoverability**: Clients can navigate the API by following links
+2. **Decoupling**: Client code doesn't need hardcoded URLs
+3. **Flexibility**: API structure can evolve without breaking clients
+4. **Self-documentation**: Links describe available operations
+
+**Implementation:**
+- `ItemResourceAssembler`: Converts DTOs to HATEOAS resources with embedded links
+- Links included in all item responses:
+  - `self`: Link to the item itself
+  - `collection`: Link to the items collection
+  - `delete`: Link to delete the item (if authorized)
+- Pagination links in collection responses:
+  - `self`: Current page
+  - `first`: First page
+  - `last`: Last page
+  - `next`: Next page (if available)
+  - `prev`: Previous page (if available)
+
+**Example Response:**
+```json
+{
+  "id": 1,
+  "name": "Item Name",
+  "price": 99.99,
+  "availableQuantity": 10,
+  "_links": {
+    "self": {
+      "href": "http://localhost:8080/item/1"
+    },
+    "collection": {
+      "href": "http://localhost:8080/item?page=0&size=20"
+    },
+    "delete": {
+      "href": "http://localhost:8080/item/1"
+    }
+  }
+}
+```
+
+### Authentication & Security
+
+The API implements JWT-based authentication using Spring Security.
+
+**IMPORTANT: Authentication is currently in TESTING SCOPE**
+
+The authentication system is implemented for evaluation purposes and includes test users with predefined roles. This is **NOT production-ready** and should be enhanced before deployment.
+
+**Current Implementation (Testing):**
+- **JWT Tokens**: Stateless authentication with Bearer tokens
+- **Role-based Access Control**: Support for different user roles (ADMIN, CUSTOMER)
+- **Protected Endpoints**: Item management operations require authentication
+- **Secure Password Storage**: BCrypt password encoding
+- **Test Users**: Predefined users are created automatically in the `dev` profile only
+
+**Authentication Flow:**
+1. Client sends credentials to `/auth/login`
+2. Server validates credentials and generates JWT token
+3. Client includes token in `Authorization: Bearer <token>` header
+4. Server validates token on each protected request
+
+**Endpoints:**
+- `POST /auth/login` - Authenticate and receive JWT token
+
+**Test Users (dev profile only):**
+- Username: `admin`, Password: `admin123`, Role: `ROLE_ADMIN`
+- Username: `customer`, Password: `customer123`, Role: `ROLE_CUSTOMER`
+
+**Production Considerations:**
+- User management should be implemented (registration, password reset, etc.)
+- User roles should be managed dynamically, not hardcoded
+- The `DataInitializer` that creates test users is **disabled in production** (only runs with `dev` profile)
+- Consider implementing OAuth2, OIDC, or a proper user management system for production use
+
+### Exception Handling
+
+The API includes comprehensive exception handling with a global exception handler that covers:
+
+**HTTP Status Code Mapping:**
+- `400 Bad Request`: Validation errors, malformed JSON, invalid parameters
+- `401 Unauthorized`: Invalid credentials, missing/invalid JWT token
+- `403 Forbidden`: Insufficient permissions
+- `404 Not Found`: Resource not found
+- `409 Conflict`: Data integrity violations (e.g., duplicate IDs)
+- `415 Unsupported Media Type`: Invalid content type
+- `500 Internal Server Error`: Database errors, unexpected exceptions
+
+**Exception Handlers:**
+- `NoSuchResourceFoundException` → 404
+- `BadResourceRequestException` → 400
+- `MethodArgumentNotValidException` → 400 (with validation details)
+- `HttpMessageNotReadableException` → 400 (malformed JSON)
+- `MethodArgumentTypeMismatchException` → 400 (invalid parameter types)
+- `MissingServletRequestParameterException` → 400
+- `DataIntegrityViolationException` → 409
+- `DataAccessException` → 500
+- `ConstraintViolationException` → 400
+- `UsernameNotFoundException` → 401
+- `BadCredentialsException` → 401
+- `AccessDeniedException` → 403
+- `HttpMediaTypeNotSupportedException` → 415
+
+All error responses follow a consistent format:
+```json
+{
+  "status": 400,
+  "message": "Validation failed: name must not be blank"
+}
+```
+
 ### Observability
 
 The system includes metrics and structured logging:
@@ -130,8 +264,39 @@ The system includes metrics and structured logging:
 
 ## API Endpoints
 
-### POST /item
-Creates a new item.
+### Authentication
+
+#### POST /auth/login
+Authenticates a user and returns a JWT token.
+
+**Request Body:**
+```json
+{
+  "username": "admin",
+  "password": "admin123"
+}
+```
+
+**Response:** HTTP 200 OK
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "type": "Bearer"
+}
+```
+
+**Note:** Include the token in subsequent requests using the `Authorization: Bearer <token>` header.
+
+### Item Management
+
+#### POST /item
+Creates a new item. **Requires authentication.**
+
+**Request Headers:**
+```
+Authorization: Bearer <token>
+Content-Type: application/json
+```
 
 **Request Body:**
 ```json
@@ -144,9 +309,22 @@ Creates a new item.
 ```
 
 **Response:** HTTP 201 Created
+```json
+{
+  "id": 1,
+  "name": "Item Name",
+  "price": 99.99,
+  "availableQuantity": 10,
+  "_links": {
+    "self": { "href": "http://localhost:8080/item/1" },
+    "collection": { "href": "http://localhost:8080/item?page=0&size=20" },
+    "delete": { "href": "http://localhost:8080/item/1" }
+  }
+}
+```
 
 ### GET /item
-Returns paginated items.
+Returns paginated items with HATEOAS links. **Requires authentication.**
 
 **Query Parameters:**
 - `page` (optional, default: 0): Page number (zero-based)
@@ -160,31 +338,62 @@ GET /item?page=0&size=10
 GET /item?page=1&size=20&sort=name,desc
 ```
 
-**Response:**
+**Response:** HTTP 200 OK
 ```json
 {
-  "content": [...],
-  "page": 0,
-  "size": 20,
-  "totalElements": 100,
-  "totalPages": 5,
-  "first": true,
-  "last": false
+  "content": [
+    {
+      "id": 1,
+      "name": "Item Name",
+      "price": 99.99,
+      "availableQuantity": 10,
+      "_links": {
+        "self": { "href": "http://localhost:8080/item/1" },
+        "collection": { "href": "http://localhost:8080/item?page=0&size=20" },
+        "delete": { "href": "http://localhost:8080/item/1" }
+      }
+    }
+  ],
+  "page": {
+    "size": 20,
+    "totalElements": 100,
+    "totalPages": 5,
+    "number": 0
+  },
+  "_links": {
+    "self": { "href": "http://localhost:8080/item?page=0&size=20" },
+    "first": { "href": "http://localhost:8080/item?page=0&size=20" },
+    "last": { "href": "http://localhost:8080/item?page=4&size=20" },
+    "next": { "href": "http://localhost:8080/item?page=1&size=20" }
+  }
 }
 ```
 
 ### GET /item/{id}
-Returns a specific item by ID.
+Returns a specific item by ID with HATEOAS links. **Requires authentication.**
 
-**Response:** HTTP 200 OK with body containing the item
+**Response:** HTTP 200 OK
+```json
+{
+  "id": 1,
+  "name": "Item Name",
+  "price": 99.99,
+  "availableQuantity": 10,
+  "_links": {
+    "self": { "href": "http://localhost:8080/item/1" },
+    "collection": { "href": "http://localhost:8080/item?page=0&size=20" },
+    "delete": { "href": "http://localhost:8080/item/1" }
+  }
+}
+```
 
 ### DELETE /item/{id}
-Deletes a specific item by ID.
+Deletes a specific item by ID. **Requires authentication.**
 
 **Response:** HTTP 200 OK
 
 ### DELETE /erase
-Deletes all items from the system.
+Deletes all items from the system. **Requires authentication.**
 
 **Response:** HTTP 200 OK
 
@@ -280,13 +489,15 @@ The documentation includes:
 src/
 ├── main/
 │   ├── java/com/hackerrank/sample/
-│   │   ├── config/          # Configurations (Async, Observability, etc.)
+│   │   ├── assembler/        # HATEOAS resource assemblers
+│   │   ├── config/           # Configurations (Async, Observability, HATEOAS, etc.)
 │   │   ├── controller/       # REST control layer
-│   │   ├── dto/              # Data Transfer Objects
-│   │   ├── exception/        # Exception handling
+│   │   ├── dto/              # Data Transfer Objects (including HATEOAS Resources)
+│   │   ├── exception/        # Exception handling (GlobalExceptionHandler)
 │   │   ├── mapper/           # MapStruct mappers
 │   │   ├── model/            # JPA entities
 │   │   ├── repository/       # Spring Data repositories
+│   │   ├── security/         # JWT authentication and security configuration
 │   │   ├── service/          # Business logic
 │   │   │   ├── integration/  # External integrations
 │   │   │   ├── notification/ # Notification services
@@ -303,9 +514,12 @@ src/
 ## Best Practices Implemented
 
 - **Separation of concerns**: Layered architecture (Controller → Service → Repository)
-- **DTOs**: Separation between domain entities and transfer objects
+- **RESTful Design**: HATEOAS implementation for true REST compliance
+- **DTOs**: Separation between domain entities and transfer objects (including HATEOAS Resources)
+- **Assemblers**: Business logic for link generation separated from controllers
 - **Validation**: Input validation at multiple layers (Bean Validation + Validators)
-- **Exception handling**: Global handler with structured responses
+- **Exception handling**: Comprehensive global handler covering all common HTTP error scenarios
+- **Security**: JWT-based authentication with role-based access control
 - **Contextual logging**: MDC for request traceability
 - **Metrics**: Instrumentation with Micrometer for observability
 - **Testing**: Unit and integration test coverage
@@ -328,7 +542,67 @@ The pagination implementation ensures:
 - **Optimized queries**: Spring Data JPA generates efficient SQL with LIMIT/OFFSET
 - **Controlled memory**: Only one page of data is loaded at a time
 - **Consistent experience**: Predictable response time regardless of total volume
+- **HATEOAS navigation**: Pagination links (first, last, next, prev) enable client-side navigation
 
-## License
+### HATEOAS Implementation
 
-This project was developed as part of a technical challenge.
+The HATEOAS implementation follows REST principles:
+
+- **Resource Assemblers**: Business logic for link generation is separated from controllers in the `assembler` package
+- **Link Generation**: Links are created lazily using Spring HATEOAS `linkTo` and `methodOn` utilities
+- **Graceful Degradation**: If link creation fails (e.g., in test contexts), resources are returned without links
+- **Pagination Links**: Collection responses include navigation links for efficient pagination
+- **Separation of Concerns**: Controllers remain thin, delegating link generation to assemblers
+
+## Production Considerations
+
+### Components in Testing/Evaluation Scope
+
+This project includes several components that are implemented for **evaluation and demonstration purposes only**. These should be enhanced or replaced before production deployment:
+
+#### 1. Authentication System
+
+**Current State:**
+- Test users are automatically created in the `dev` profile only
+- Roles are hardcoded (ADMIN, CUSTOMER)
+- No user registration, password reset, or user management features
+- `DataInitializer` creates test users: `admin/admin123` and `customer/customer123`
+
+**Production Requirements:**
+- Implement proper user management (registration, password reset, profile management)
+- Dynamic role assignment and management
+- User activation/deactivation
+- Password policies and complexity requirements
+- Consider OAuth2, OIDC, or integration with identity providers
+- Remove or disable `DataInitializer` in production environments
+
+#### 2. External Integration Service
+
+**Current State:**
+- Simulates I/O operations with `Thread.sleep(100ms)`
+- No actual external system integration
+- Structural component to demonstrate Virtual Thread efficiency
+
+**Production Requirements:**
+- Implement actual REST or gRPC clients
+- Add retry mechanisms and circuit breakers
+- Implement proper error handling and fallback strategies
+- Add monitoring and alerting for integration failures
+- Consider message queues for reliable integration
+
+#### 3. Notification Service
+
+**Current State:**
+- Simulates network latency with `Thread.sleep(50ms)`
+- No actual notification delivery (Email, SMS, Push)
+- Structural component to demonstrate asynchronous processing
+
+**Production Requirements:**
+- Integrate with real notification providers (SendGrid, Twilio, Firebase, etc.)
+- Implement notification templates and personalization
+- Add delivery tracking and retry mechanisms
+- Support for multiple notification channels
+- Implement notification preferences and opt-out mechanisms
+
+Author
+Developed by Gabriel Henrique Furlan as part of a technical assessment for HackerRank (Mercado Livre team).
