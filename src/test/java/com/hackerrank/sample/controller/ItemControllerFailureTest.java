@@ -72,4 +72,31 @@ class ItemControllerFailureTest extends BaseItemControllerTest {
                         .content(jsonContent))
                 .andExpect(status().isUnsupportedMediaType());
     }
+
+    @Test
+    @DisplayName("Should return 400 Bad Request when JSON is malformed")
+    void shouldReturn400WhenJsonIsMalformed() throws Exception {
+        mockMvc.perform(post("/item")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{ invalid json }"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
+    @DisplayName("Should return 400 Bad Request when path variable type is invalid")
+    void shouldReturn400WhenPathVariableTypeIsInvalid() throws Exception {
+        mockMvc.perform(get("/item/{id}", "not-a-number"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
+    @DisplayName("Should return 400 Bad Request when request parameter type is invalid")
+    void shouldReturn400WhenRequestParameterTypeIsInvalid() throws Exception {
+        mockMvc.perform(get("/item")
+                        .param("page", "not-a-number"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").exists());
+    }
 }
