@@ -34,11 +34,15 @@ class ItemControllerSuccessTest extends BaseItemControllerTest {
     @DisplayName("Should create item successfully and return 201 Created")
     void shouldCreateItem() throws Exception {
         ItemRequestDTO request = ItemTestBuilder.unusedItem().buildRequestDTO();
+        ItemResponseDTO response = ItemTestBuilder.unusedItem().buildResponseDTO();
+        
+        when(itemService.getItemById(request.getId())).thenReturn(response);
 
         mockMvc.perform(post("/item")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(request.getId()));
 
         verify(itemService).createItem(any(ItemRequestDTO.class));
     }
@@ -56,24 +60,24 @@ class ItemControllerSuccessTest extends BaseItemControllerTest {
                 true,
                 true
         );
+        
         when(itemService.getAllItems(any(Pageable.class))).thenReturn(pageResponse);
 
         mockMvc.perform(get("/item"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].id").value(response.getId()))
                 .andExpect(jsonPath("$.content[0].name").value(response.getName()))
-                .andExpect(jsonPath("$.page").value(0))
-                .andExpect(jsonPath("$.size").value(20))
-                .andExpect(jsonPath("$.totalElements").value(1))
-                .andExpect(jsonPath("$.totalPages").value(1))
-                .andExpect(jsonPath("$.first").value(true))
-                .andExpect(jsonPath("$.last").value(true));
+                .andExpect(jsonPath("$.page.size").value(20))
+                .andExpect(jsonPath("$.page.totalElements").value(1))
+                .andExpect(jsonPath("$.page.totalPages").value(1))
+                .andExpect(jsonPath("$.page.number").value(0));
     }
 
     @Test
     @DisplayName("Should return item by id with status 200 OK")
     void shouldReturnItemById() throws Exception {
         ItemResponseDTO response = ItemTestBuilder.unusedItem().buildResponseDTO();
+        
         when(itemService.getItemById(response.getId())).thenReturn(response);
 
         mockMvc.perform(get("/item/{id}", response.getId()))

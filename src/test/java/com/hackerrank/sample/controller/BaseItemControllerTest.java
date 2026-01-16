@@ -8,13 +8,23 @@ import com.hackerrank.sample.service.ItemService;
 import com.hackerrank.sample.service.ItemProcessingService;
 import com.hackerrank.sample.service.integration.ExternalIntegrationService;
 import com.hackerrank.sample.service.notification.NotificationService;
+import com.hackerrank.sample.dto.ItemResource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest(ItemController.class)
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+
+@WebMvcTest(
+    controllers = ItemController.class,
+    excludeAutoConfiguration = {
+        org.springframework.boot.autoconfigure.hateoas.HypermediaAutoConfiguration.class
+    }
+)
+@org.springframework.test.context.ActiveProfiles("test")
 @AutoConfigureMockMvc(addFilters = false)
 public abstract class BaseItemControllerTest {
     @MockBean
