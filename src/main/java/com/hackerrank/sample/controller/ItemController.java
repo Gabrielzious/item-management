@@ -9,12 +9,13 @@ import com.hackerrank.sample.service.ItemService;
 import com.hackerrank.sample.util.PageableBuilder;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.PagedModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Optional;
 
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
@@ -25,9 +26,7 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 public class ItemController {
 
     private final ItemService itemService;
-    
-    @Autowired(required = false)
-    private ItemResourceAssembler resourceAssembler;
+    private final Optional<ItemResourceAssembler> resourceAssembler;
 
     @GetMapping("/")
     public String home() {
@@ -67,9 +66,9 @@ public class ItemController {
         PageResponseDTO<ItemResponseDTO> response = itemService.getAllItems(
                 PageableBuilder.build(page, size, sort));
         
-        return (resourceAssembler != null)
-                ? resourceAssembler.toPagedModel(response, page, size, sort)
-                : createPagedModelWithoutAssembler(response);
+        return resourceAssembler
+                .map(assembler -> assembler.toPagedModel(response, page, size, sort))
+                .orElseGet(() -> createPagedModelWithoutAssembler(response));
     }
     
     private PagedModel<ItemResource> createPagedModelWithoutAssembler(PageResponseDTO<ItemResponseDTO> response) {
@@ -89,8 +88,8 @@ public class ItemController {
     }
     
     private ItemResource toResource(ItemResponseDTO dto) {
-        return (resourceAssembler != null)
-                ? resourceAssembler.toModel(dto)
-                : new ItemResource(dto);
+        return resourceAssembler
+                .map(assembler -> assembler.toModel(dto))
+                .orElse(new ItemResource(dto));
     }
 }
