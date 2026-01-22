@@ -31,7 +31,7 @@ management:
 logging:
   level:
     root: INFO
-    com.hackerrank.sample: DEBUG
+    com.itemmanagement.api: DEBUG
     org.springframework.web: DEBUG
     org.springframework.data: DEBUG
     org.hibernate: INFO

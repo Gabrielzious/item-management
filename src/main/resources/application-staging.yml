@@ -28,7 +28,7 @@ management:
 logging:
   level:
     root: INFO
-    com.hackerrank.sample: INFO
+    com.itemmanagement.api: INFO
     org.springframework.web: INFO
     org.springframework.data: WARN
     org.hibernate: WARN

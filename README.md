@@ -419,7 +419,7 @@ mvn spring-boot:run
 mvn clean package
 
 # Run the JAR
-java -jar target/sample-1.0.0.jar
+java -jar target/item-management-api-1.0.0.jar
 ```
 
 #### Option 3: Development Profile
@@ -488,7 +488,7 @@ The documentation includes:
 ```
 src/
 ├── main/
-│   ├── java/com/hackerrank/sample/
+│   ├── java/com/itemmanagement/api/
 │   │   ├── assembler/        # HATEOAS resource assemblers
 │   │   ├── config/           # Configurations (Async, Observability, HATEOAS, etc.)
 │   │   ├── controller/       # REST control layer
@@ -506,7 +506,7 @@ src/
 │   └── resources/
 │       └── application*.yml  # Profile-specific configurations
 └── test/
-    ├── java/                 # Unit and integration tests
+    ├── java/com/itemmanagement/api/  # Unit and integration tests
     └── resources/
         └── testcases/        # HTTP test cases
 ```
